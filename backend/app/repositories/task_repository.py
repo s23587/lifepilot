@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -21,9 +20,7 @@ def create_task(db: Session, task_data: TaskCreate) -> Task:
 
 def get_tasks(db: Session, user_id: int = 1) -> list[Task]:
     statement = (
-        select(Task)
-        .where(Task.user_id == user_id)
-        .order_by(Task.created_at.desc())
+        select(Task).where(Task.user_id == user_id).order_by(Task.created_at.desc())
     )
 
     return list(db.scalars(statement).all())

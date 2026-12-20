@@ -1,9 +1,7 @@
-
 from fastapi import FastAPI
 
 from backend.app.api.routes.tasks import router as tasks_router
 from backend.app.database.connection import Base, engine
-from backend.app.database import models
 
 Base.metadata.create_all(bind=engine)
 

@@ -1,14 +1,11 @@
-
 import pytest
-
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from backend.app.main import app
 from backend.app.database.connection import Base, get_db
-from backend.app.database import models
+from backend.app.main import app
 
 
 @pytest.fixture
@@ -147,3 +144,85 @@ def test_get_nonexistent_task(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Task not found"
+
+
+def test_user_cannot_access_another_users_task(client):
+    from backend.app.database.connection import SessionLocal
+    from backend.app.database.models import Task
+
+    db = SessionLocal()
+
+    try:
+        foreign_task = Task(
+            user_id=2,
+            title="Prywatne zadanie innego użytkownika",
+            priority="medium",
+            status="pending",
+        )
+
+        db.add(foreign_task)
+        db.commit()
+        db.refresh(foreign_task)
+
+        task_id = foreign_task.id
+    finally:
+        db.close()
+
+    response = client.get(f"/api/v1/tasks/{task_id}")
+
+    assert response.status_code == 404
+
+
+def test_create_task_with_empty_title(client):
+    response = client.post(
+        "/api/v1/tasks",
+        json={
+            "title": "",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_create_task_with_negative_estimated_time(client):
+    response = client.post(
+        "/api/v1/tasks",
+        json={
+            "title": "Trening",
+            "estimated_minutes": -30,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_create_task_with_invalid_status(client):
+    response = client.post(
+        "/api/v1/tasks",
+        json={
+            "title": "Nauka Pythona",
+            "status": "unknown",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_update_task_with_empty_title(client):
+    create_response = client.post(
+        "/api/v1/tasks",
+        json={
+            "title": "Nauka",
+        },
+    )
+
+    task_id = create_response.json()["id"]
+
+    response = client.patch(
+        f"/api/v1/tasks/{task_id}",
+        json={
+            "title": "",
+        },
+    )
+
+    assert response.status_code == 422
