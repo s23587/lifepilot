@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-from backend.app.config import settings
+from backend.app.core import settings
 
 
 connect_args = {}
